@@ -72,6 +72,56 @@
     animateFill(root);
   }
 
+
+  /* ---- المجموعة الشمسية: الشعار في المركز والمجالات والمعايير تدور حوله ---- */
+  function solar(host, logo, files) {
+    if (!host) return;
+    const DOM = [['الإدارة المدرسية', '#2fd393', '#0e7a57', '🏫'], ['التعليم والتعلم', '#7fb2ff', '#2f6fd3', '📘'], ['نواتج التعلم', '#ffe08a', '#c8901a', '🎓'], ['البيئة المدرسية', '#ff958a', '#c23b30', '🛡️']];
+    const STD = (files.length ? files : [{ name: 'ملف التخطيط', icon: '🗺️' }, { name: 'ملف قيادة العملية التعليمية', icon: '🧑‍🏫' }, { name: 'ملف المجتمع المدرسي', icon: '👨‍👩‍👦' }, { name: 'ملف التطوير المؤسسي', icon: '📈' }, { name: 'ملف بناء خبرات التعلم', icon: '💡' }, { name: 'ملف تقويم التعلم', icon: '📝' }, { name: 'ملف التطور الشخصي والصحي والاجتماعي', icon: '🌱' }, { name: 'ملف الأمن والسلامة', icon: '🛡️' }])
+      .map((f) => [f.name.replace(/^ملف /, '').replace('الشخصي والصحي والاجتماعي', 'الشخصي والاجتماعي'), f.icon]);
+    const MOONS = ['📁', '📊', '✅', '⭐', '📝', '🏆', '🔗', '📎', '🧭', '🤝'];
+    host.innerHTML = `<div class="sol-stage">
+      <div class="sol-ring r1"></div><div class="sol-ring r2"></div><div class="sol-ring r3"></div>
+      <div class="sol-sun"><div class="sol-rays"></div><div class="sol-core"><img src="${logo}" alt="شعار المدرسة"></div></div>
+      <div class="sol-title"><b>لجنة التميز المدرسي</b><small>المجالات · المعايير · الشواهد</small></div>
+      ${DOM.map(([n, a, b, ic]) => `<div class="sol-p sol-dom" style="--a:${a};--b:${b}"><span class="orb">${ic}</span><span class="lbl">${n}</span></div>`).join('')}
+      ${STD.map(([n, ic]) => `<div class="sol-p sol-std"><span class="ic">${ic}</span><span class="lbl">${n}</span></div>`).join('')}
+      ${MOONS.map((m) => `<div class="sol-p sol-moon">${m}</div>`).join('')}
+      <i class="shoot s1"></i><i class="shoot s2"></i></div>`;
+    const stage = host.querySelector('.sol-stage');
+    const groups = [
+      { els: [...host.querySelectorAll('.sol-dom')], r: 0.29, speed: 0.11, phase: 0 },
+      { els: [...host.querySelectorAll('.sol-std')], r: 0.43, speed: -0.06, phase: 0.4 },
+      { els: [...host.querySelectorAll('.sol-moon')], r: 0.5, speed: 0.035, phase: 1.1 },
+    ];
+    const K = 0.4; let W = 0, H = 0, tiltX = 0, tiltY = 0;
+    const size = () => { W = stage.clientWidth; H = stage.clientHeight; host.style.setProperty('--sun', Math.round(W * 0.25) + 'px'); host.style.setProperty('--stageW', W + 'px'); host.querySelectorAll('.sol-ring').forEach((el, i) => { const r = [0.29, 0.43, 0.5][i] * W * 2; el.style.width = r + 'px'; el.style.height = r * K + 'px'; }); };
+    size(); new ResizeObserver(size).observe(stage);
+    host.addEventListener('mousemove', (e) => { const r = host.getBoundingClientRect(); tiltX = ((e.clientX - r.left) / r.width - 0.5) * 2; tiltY = ((e.clientY - r.top) / r.height - 0.5) * 2; });
+    host.addEventListener('mouseleave', () => { tiltX = tiltY = 0; });
+    let t0 = performance.now(), cx = 0, cy = 0;
+    const place = (t) => {
+      cx += (tiltX - cx) * 0.05; cy += (tiltY - cy) * 0.05;
+      stage.style.transform = `rotateX(${(-cy * 4).toFixed(2)}deg) rotateY(${(cx * 6).toFixed(2)}deg)`;
+      for (const g of groups) {
+        const n = g.els.length;
+        g.els.forEach((el, i) => {
+          const a = g.phase + (i / n) * Math.PI * 2 + t * g.speed;
+          const x = Math.cos(a) * g.r * W; const y = Math.sin(a) * g.r * W * K;
+          const depth = (Math.sin(a) + 1) / 2;
+          const sc = 0.62 + depth * 0.55;
+          el.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+          el.style.zIndex = Math.round(depth * 100) + (Math.sin(a) > 0 ? 60 : 0);
+          el.style.opacity = (0.45 + depth * 0.55).toFixed(2);
+          el.style.filter = depth < 0.35 ? `blur(${((0.35 - depth) * 3).toFixed(2)}px)` : 'none';
+        });
+      }
+    };
+    if (reduce) { place(0); return; }
+    const tick = (now) => { if (!host.isConnected) return; if (!document.hidden) place((now - t0) / 1000); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+
   /* ---- قصاصات احتفالية ---- */
   function confetti(x = innerWidth / 2, y = innerHeight / 3, n = 140) {
     if (reduce) return;
@@ -107,5 +157,5 @@
   let tm = null;
   new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => apply(document), 30); }).observe(document.documentElement, { childList: true, subtree: true });
 
-  window.FX = { apply, confetti, celebrate };
+  window.FX = { apply, confetti, celebrate, solar };
 })();

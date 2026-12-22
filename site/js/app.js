@@ -300,12 +300,14 @@ async function viewLogin() {
   <main class="auth">
     <section class="auth-art" aria-hidden="true">
       <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
-      <div class="orbit-wrap"><div class="orbit"><span>📁</span><span>📊</span><span>✅</span></div><div class="orbit o2"><span>⭐</span><span>📝</span><span>🏆</span></div></div>
-      <div><span class="auth-chip"><i class="pulse"></i> التقويم المدرسي ${h(S.publicSettings.academic_year || '')}</span></div>
-      <h1>شواهد مدرستك<br><span class="grad-text">في مكان واحد</span></h1>
-      <div class="type"><span id="typeT"></span><span class="caret"></span></div>
-      <p>منصة ${h(schoolName())} لرفع شواهد التقويم المدرسي ومتابعتها وتحليل الأداء، وفق الدليل الاسترشادي لهيئة تقويم التعليم والتدريب.</p>
-      <div class="auth-stats"><div><b data-count="52">52</b><span>فقرة</span></div><div><b data-count="149">149</b><span>وثيقة مطلوبة</span></div><div><b data-count="4">4</b><span>مجالات</span></div><div><b data-count="6">6</b><span>جهات مسؤولة</span></div></div>
+      <div class="auth-text">
+        <div><span class="auth-chip"><i class="pulse"></i> التقويم المدرسي ${h(S.publicSettings.academic_year || '')}</span></div>
+        <h1>شواهد مدرستك<br><span class="grad-text">في مكان واحد</span></h1>
+        <div class="type"><span id="typeT"></span><span class="caret"></span></div>
+        <p>منصة ${h(schoolName())} لرفع شواهد التقويم المدرسي ومتابعتها وتحليل الأداء، وفق الدليل الاسترشادي لهيئة تقويم التعليم والتدريب.</p>
+        <div class="auth-stats"><div><b data-count="52">52</b><span>فقرة</span></div><div><b data-count="149">149</b><span>وثيقة مطلوبة</span></div><div><b data-count="4">4</b><span>مجالات</span></div><div><b data-count="8">8</b><span>معايير</span></div></div>
+      </div>
+      <div class="solar" id="solar"></div>
     </section>
     <section class="auth-form">
       <form class="login-card" id="loginForm" novalidate>
@@ -319,6 +321,7 @@ async function viewLogin() {
     </section>
   </main>`;
   fx();
+  window.FX?.solar($('#solar'), logo, (S.struct?.files || []));
   const words = ['ارفع الشواهد بسهولة', 'تابع الإنجاز لحظة بلحظة', 'حلّل الأداء بالرسوم', 'اطبع تقريرك بضغطة'];
   let wi = 0, ci = 0, del = false; const T = $('#typeT');
   const tick = () => { if (!T.isConnected) return; const w = words[wi]; T.textContent = w.slice(0, ci); if (!del && ci < w.length) ci++; else if (!del) { del = true; setTimeout(tick, 1600); return; } else if (ci > 0) ci--; else { del = false; wi = (wi + 1) % words.length; } setTimeout(tick, del ? 35 : 75); };

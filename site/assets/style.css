@@ -658,3 +658,38 @@ canvas.px{position:absolute!important;inset:0;width:100%;height:100%;pointer-eve
 .lvl input{width:1px!important;height:1px!important;inset:0 auto auto 0;padding:0;border:0}
 .drop input{width:100%!important;height:100%!important;padding:0}
 html,body{overflow-x:clip;max-width:100%}
+
+/* =================== المجموعة الشمسية في صفحة الدخول =================== */
+.auth-art{display:grid!important;grid-template-columns:.8fr 1.25fr;align-items:center;gap:10px;padding:40px 4% 40px 2%}
+.auth-text{min-width:0}
+.orbit-wrap{display:none}
+.solar{position:relative;z-index:1;width:100%;aspect-ratio:1/.8;perspective:1100px;min-width:0}
+.sol-stage{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .2s}
+.sol-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(247,227,163,.22);box-shadow:0 0 30px rgba(212,165,55,.08),inset 0 0 30px rgba(212,165,55,.05);pointer-events:none}
+.sol-ring.r2{border-style:dashed;border-color:rgba(255,255,255,.16)}
+.sol-ring.r3{border-color:rgba(255,255,255,.07)}
+.sol-sun{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(var(--sun,150px) / -2));z-index:60;display:flex;flex-direction:column;align-items:center;gap:10px}
+.sol-core{position:relative;width:var(--sun,150px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f6f1e3 70%);display:grid;place-items:center;
+  box-shadow:0 0 0 6px rgba(247,227,163,.18),0 0 40px 10px rgba(247,227,163,.45),0 0 120px 40px rgba(212,165,55,.35);animation:sunPulse 4s ease-in-out infinite}
+@keyframes sunPulse{50%{box-shadow:0 0 0 10px rgba(247,227,163,.12),0 0 60px 18px rgba(247,227,163,.55),0 0 160px 60px rgba(212,165,55,.4)}}
+.sol-core img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15))}
+.sol-rays{position:absolute;left:50%;top:calc(var(--sun,150px) / 2);width:calc(var(--sun,150px) * 2);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(247,227,163,.18) 0 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%);animation:spin 60s linear infinite;pointer-events:none}
+.sol-title{position:absolute;left:50%;top:calc(50% + var(--stageW,500px) * .235);transform:translateX(-50%);z-index:300;text-align:center;background:rgba(4,33,26,.55);backdrop-filter:blur(8px);border:1px solid rgba(247,227,163,.35);border-radius:14px;padding:6px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.sol-title b{display:block;font-size:clamp(1rem,1.5vw,1.3rem);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.sol-title small{color:#bfdccf;font-size:.72rem;white-space:nowrap}
+.sol-p{position:absolute;left:50%;top:50%;will-change:transform;pointer-events:none}
+.sol-dom{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sol-dom .orb{width:clamp(46px,5vw,62px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(20px,2.2vw,28px);
+  background:radial-gradient(circle at 30% 28%,var(--a),var(--b) 70%,#021510 110%);box-shadow:0 0 24px color-mix(in srgb,var(--a) 70%,transparent),inset -6px -8px 14px rgba(0,0,0,.35)}
+.sol-dom .lbl{font-weight:800;font-size:clamp(.72rem,.95vw,.86rem);white-space:nowrap;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);color:#fff}
+.sol-std{display:flex;align-items:center;gap:6px;padding:5px 12px 5px 6px;border-radius:99px;background:rgba(10,58,45,.82);border:1px solid rgba(247,227,163,.45);box-shadow:0 0 18px rgba(212,165,55,.25);backdrop-filter:blur(4px)}
+.sol-std .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--grad);font-size:14px}
+.sol-std .lbl{font-weight:700;font-size:.74rem;white-space:nowrap;color:#f6e7bb}
+.sol-moon{font-size:15px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+.shoot{position:absolute;width:140px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;transform:rotate(-25deg);animation:shoot 7s linear infinite;pointer-events:none}
+.shoot.s1{top:12%;left:70%}.shoot.s2{top:70%;left:20%;animation-delay:3.6s}
+@keyframes shoot{0%,90%{opacity:0;translate:0 0}92%{opacity:1}100%{opacity:0;translate:-260px 120px}}
+@media (max-width:1600px){.auth-art{grid-template-columns:1fr}.solar{max-width:640px;width:100%;margin:0 auto;order:-1}}
+@media (max-width:1000px){.solar{max-width:520px}}
+@media (max-width:640px){.sol-std .lbl{display:none}.sol-std{padding:4px}.sol-moon{display:none}.sol-ring.r3{display:none}}
