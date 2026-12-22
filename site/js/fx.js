@@ -76,49 +76,79 @@
   /* ---- المجموعة الشمسية: الشعار في المركز والمجالات والمعايير تدور حوله ---- */
   function solar(host, logo, files) {
     if (!host) return;
-    const DOM = [['الإدارة المدرسية', '#2fd393', '#0e7a57', '🏫'], ['التعليم والتعلم', '#7fb2ff', '#2f6fd3', '📘'], ['نواتج التعلم', '#ffe08a', '#c8901a', '🎓'], ['البيئة المدرسية', '#ff958a', '#c23b30', '🛡️']];
+    const DOM = [
+      ['الإدارة المدرسية', '#2fd393', '#0e7a57', '🏫', '4 معايير · 39 فقرة'],
+      ['التعليم والتعلم', '#8db8ff', '#2f6fd3', '📘', 'معياران · 7 فقرات'],
+      ['نواتج التعلم', '#ffe08a', '#c8901a', '🎓', 'معيار · 3 فقرات', 'ringed'],
+      ['البيئة المدرسية', '#ff9a8f', '#c23b30', '🛡️', 'معيار · 3 فقرات'],
+    ];
+    const COUNTS = { 'التخطيط': 7, 'قيادة العملية التعليمية': 11, 'المجتمع المدرسي': 6, 'التطوير المؤسسي': 15, 'بناء خبرات التعلم': 4, 'تقويم التعلم': 3, 'التطور الشخصي والاجتماعي': 3, 'الأمن والسلامة': 3 };
     const STD = (files.length ? files : [{ name: 'ملف التخطيط', icon: '🗺️' }, { name: 'ملف قيادة العملية التعليمية', icon: '🧑‍🏫' }, { name: 'ملف المجتمع المدرسي', icon: '👨‍👩‍👦' }, { name: 'ملف التطوير المؤسسي', icon: '📈' }, { name: 'ملف بناء خبرات التعلم', icon: '💡' }, { name: 'ملف تقويم التعلم', icon: '📝' }, { name: 'ملف التطور الشخصي والصحي والاجتماعي', icon: '🌱' }, { name: 'ملف الأمن والسلامة', icon: '🛡️' }])
-      .map((f) => [f.name.replace(/^ملف /, '').replace('الشخصي والصحي والاجتماعي', 'الشخصي والاجتماعي'), f.icon]);
+      .map((f) => { const n = f.name.replace(/^ملف /, '').replace('الشخصي والصحي والاجتماعي', 'الشخصي والاجتماعي'); return [n, f.icon, COUNTS[n] ? `${COUNTS[n]} فقرات` : 'معيار']; });
     const MOONS = ['📁', '📊', '✅', '⭐', '📝', '🏆', '🔗', '📎', '🧭', '🤝'];
     host.innerHTML = `<div class="sol-stage">
+      <div class="sol-nebula n1"></div><div class="sol-nebula n2"></div>
       <div class="sol-ring r1"></div><div class="sol-ring r2"></div><div class="sol-ring r3"></div>
-      <div class="sol-sun"><div class="sol-rays"></div><div class="sol-core"><img src="${logo}" alt="شعار المدرسة"></div></div>
-      <div class="sol-title"><b>لجنة التميز المدرسي</b><small>المجالات · المعايير · الشواهد</small></div>
-      ${DOM.map(([n, a, b, ic]) => `<div class="sol-p sol-dom" style="--a:${a};--b:${b}"><span class="orb">${ic}</span><span class="lbl">${n}</span></div>`).join('')}
-      ${STD.map(([n, ic]) => `<div class="sol-p sol-std"><span class="ic">${ic}</span><span class="lbl">${n}</span></div>`).join('')}
+      <svg class="sol-beams" aria-hidden="true"><defs><linearGradient id="beamG" x1="0" x2="1"><stop offset="0" stop-color="#f7e3a3" stop-opacity=".9"/><stop offset="1" stop-color="#f7e3a3" stop-opacity="0"/></linearGradient></defs>${DOM.map(() => '<line/>').join('')}</svg>
+      <div class="sol-sun"><div class="sol-rays"></div><div class="sol-flare"></div><div class="sol-core"><img src="${logo}" alt="شعار المدرسة"><i class="sol-sheen"></i></div></div>
+      <div class="sol-title"><b>لجنة التميز المدرسي</b><small>المجالات · المعايير · الشواهد</small><i class="sweep"></i></div>
+      ${DOM.map(([n, a, b, ic, tip, cls]) => `<div class="sol-p sol-dom ${cls || ''}" style="--a:${a};--b:${b}"><span class="orb">${ic}</span><span class="lbl">${n}</span><span class="tip">${tip}</span></div>`).join('')}
+      ${STD.map(([n, ic, tip]) => `<div class="sol-p sol-std"><span class="ic">${ic}</span><span class="lbl">${n}</span><span class="tip">${tip}</span></div>`).join('')}
       ${MOONS.map((m) => `<div class="sol-p sol-moon">${m}</div>`).join('')}
-      <i class="shoot s1"></i><i class="shoot s2"></i></div>`;
+      <div class="sol-p sol-comet c1"></div><div class="sol-p sol-comet c2"></div><div class="sol-p sol-comet c3"></div>
+      <i class="shoot s1"></i><i class="shoot s2"></i><i class="shoot s3"></i></div>`;
     const stage = host.querySelector('.sol-stage');
+    const beams = [...host.querySelectorAll('.sol-beams line')];
     const groups = [
-      { els: [...host.querySelectorAll('.sol-dom')], r: 0.29, speed: 0.11, phase: 0 },
-      { els: [...host.querySelectorAll('.sol-std')], r: 0.43, speed: -0.06, phase: 0.4 },
-      { els: [...host.querySelectorAll('.sol-moon')], r: 0.5, speed: 0.035, phase: 1.1 },
+      { els: [...host.querySelectorAll('.sol-dom')], r: 0.29, speed: 0.11, phase: 0.3, beams: true },
+      { els: [...host.querySelectorAll('.sol-std')], r: 0.43, speed: -0.055, phase: 0.9 },
+      { els: [...host.querySelectorAll('.sol-moon')], r: 0.5, speed: 0.03, phase: 1.6 },
+      { els: [...host.querySelectorAll('.sol-comet')], r: 0, speed: 0.45, phase: 0, comet: [0.29, 0.43, 0.5] },
     ];
     const K = 0.4; let W = 0, H = 0, tiltX = 0, tiltY = 0;
-    const size = () => { W = stage.clientWidth; H = stage.clientHeight; host.style.setProperty('--sun', Math.round(W * 0.25) + 'px'); host.style.setProperty('--stageW', W + 'px'); host.querySelectorAll('.sol-ring').forEach((el, i) => { const r = [0.29, 0.43, 0.5][i] * W * 2; el.style.width = r + 'px'; el.style.height = r * K + 'px'; }); };
+    const size = () => {
+      W = stage.clientWidth; H = stage.clientHeight;
+      host.style.setProperty('--sun', Math.round(W * 0.25) + 'px'); host.style.setProperty('--stageW', W + 'px');
+      host.querySelectorAll('.sol-ring').forEach((el, i) => { const r = [0.29, 0.43, 0.5][i] * W * 2; el.style.width = r + 'px'; el.style.height = r * K + 'px'; });
+    };
     size(); new ResizeObserver(size).observe(stage);
+    let hover = false;
+    host.querySelectorAll('.sol-dom, .sol-std').forEach((el) => { el.addEventListener('mouseenter', () => { hover = true; el.classList.add('hot'); }); el.addEventListener('mouseleave', () => { hover = false; el.classList.remove('hot'); }); });
     host.addEventListener('mousemove', (e) => { const r = host.getBoundingClientRect(); tiltX = ((e.clientX - r.left) / r.width - 0.5) * 2; tiltY = ((e.clientY - r.top) / r.height - 0.5) * 2; });
     host.addEventListener('mouseleave', () => { tiltX = tiltY = 0; });
-    let t0 = performance.now(), cx = 0, cy = 0;
-    const place = (t) => {
+    let cx = 0, cy = 0, T = 0, last = performance.now(), vel = 1;
+    const start = last; const INTRO = 2.4;
+    const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 4);
+    const place = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      vel += ((hover ? 0.08 : 1) - vel) * 0.06; T += dt * vel;
+      const intro = reduce ? 1 : ease((now - start) / 1000 / INTRO);
       cx += (tiltX - cx) * 0.05; cy += (tiltY - cy) * 0.05;
-      stage.style.transform = `rotateX(${(-cy * 4).toFixed(2)}deg) rotateY(${(cx * 6).toFixed(2)}deg)`;
-      for (const g of groups) {
+      stage.style.transform = `rotateX(${(-cy * 5).toFixed(2)}deg) rotateY(${(cx * 7).toFixed(2)}deg)`;
+      const cxp = W / 2, cyp = H / 2;
+      groups.forEach((g, gi) => {
         const n = g.els.length;
         g.els.forEach((el, i) => {
-          const a = g.phase + (i / n) * Math.PI * 2 + t * g.speed;
-          const x = Math.cos(a) * g.r * W; const y = Math.sin(a) * g.r * W * K;
+          const R = g.comet ? g.comet[i] : g.r;
+          const spin = (1 - intro) * (3.2 + gi);
+          const a = g.phase + (i / n) * Math.PI * 2 + T * (g.comet ? g.speed * (i % 2 ? -0.7 : 1) : g.speed) + spin;
+          const rr = R * W * (1 + (1 - intro) * (1.4 + gi * 0.3));
+          const x = Math.cos(a) * rr; const y = Math.sin(a) * rr * K;
           const depth = (Math.sin(a) + 1) / 2;
-          const sc = 0.62 + depth * 0.55;
+          const sc = (0.6 + depth * 0.58) * (0.4 + intro * 0.6);
           el.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
           el.style.zIndex = Math.round(depth * 100) + (Math.sin(a) > 0 ? 60 : 0);
-          el.style.opacity = (0.45 + depth * 0.55).toFixed(2);
-          el.style.filter = depth < 0.35 ? `blur(${((0.35 - depth) * 3).toFixed(2)}px)` : 'none';
+          el.style.opacity = ((0.4 + depth * 0.6) * intro).toFixed(2);
+          el.style.filter = depth < 0.35 && !el.classList.contains('hot') ? `blur(${((0.35 - depth) * 3.2).toFixed(2)}px)` : 'none';
+          if (g.beams && beams[i]) {
+            const ln = beams[i]; ln.setAttribute('x1', cxp); ln.setAttribute('y1', cyp); ln.setAttribute('x2', cxp + x); ln.setAttribute('y2', cyp + y);
+            ln.style.opacity = (depth * 0.7 * intro).toFixed(2);
+          }
         });
-      }
+      });
     };
-    if (reduce) { place(0); return; }
-    const tick = (now) => { if (!host.isConnected) return; if (!document.hidden) place((now - t0) / 1000); requestAnimationFrame(tick); };
+    if (reduce) { place(performance.now()); return; }
+    const tick = (now) => { if (!host.isConnected) return; if (!document.hidden) place(now); else last = now; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
 
