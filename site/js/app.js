@@ -170,7 +170,7 @@ const NAV = [
   ['العمل', [['committees', '#/committees', 'اللجان والسجلات', 'users'], ['files', '#/files', 'ملفات المعايير', 'file'], ['items', '#/items', 'الفقرات (52)', 'items'], ['report', '#/report', 'التقرير الشامل', 'report'], ['activity', '#/activity', 'سجل النشاط', 'activity']]],
   ['الإدارة', [['users', '#/users', 'المستخدمون', 'users'], ['settings', '#/settings', 'الإعدادات', 'settings']], true],
 ];
-const DEFAULT_LOGO = 'assets/logo.png?v=1';
+const DEFAULT_LOGO = 'assets/logo.png?v=2';
 function logoUrl() { return S.api.logoUrl(S.data?.settings?.logo || S.publicSettings?.logo) || DEFAULT_LOGO; }
 function schoolName() { return S.data?.settings?.school_name || S.publicSettings?.school_name || S.cfg.schoolName || 'المدرسة'; }
 
