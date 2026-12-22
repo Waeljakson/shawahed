@@ -170,7 +170,8 @@ const NAV = [
   ['العمل', [['committees', '#/committees', 'اللجان والسجلات', 'users'], ['files', '#/files', 'ملفات المعايير', 'file'], ['items', '#/items', 'الفقرات (52)', 'items'], ['report', '#/report', 'التقرير الشامل', 'report'], ['activity', '#/activity', 'سجل النشاط', 'activity']]],
   ['الإدارة', [['users', '#/users', 'المستخدمون', 'users'], ['settings', '#/settings', 'الإعدادات', 'settings']], true],
 ];
-function logoUrl() { return S.api.logoUrl(S.data?.settings?.logo || S.publicSettings?.logo); }
+const DEFAULT_LOGO = 'assets/logo.png?v=1';
+function logoUrl() { return S.api.logoUrl(S.data?.settings?.logo || S.publicSettings?.logo) || DEFAULT_LOGO; }
 function schoolName() { return S.data?.settings?.school_name || S.publicSettings?.school_name || S.cfg.schoolName || 'المدرسة'; }
 
 function shell(active, title) {
@@ -293,7 +294,7 @@ async function downloadFile(ev) {
 /* ---------------- تسجيل الدخول ---------------- */
 async function viewLogin() {
   S.publicSettings = await S.api.publicSettings();
-  const logo = S.api.logoUrl(S.publicSettings.logo);
+  const logo = S.api.logoUrl(S.publicSettings.logo) || DEFAULT_LOGO;
   document.body.innerHTML = `
   ${S.api.demo ? '<div class="demo-bar">وضع تجريبي: ادخل بأي كلمة مرور — جرّب "admin" أو "vt1"</div>' : ''}
   <main class="auth">
