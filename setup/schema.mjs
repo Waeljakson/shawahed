@@ -87,6 +87,11 @@ export const TABLES = [
     ],
   },
   {
+    id: 'committees', name: 'أعضاء اللجان', rowSecurity: false,
+    permissions: [...READ, ...L('create', 'admin'), ...L('update', 'admin'), ...L('delete', 'admin')],
+    columns: [{ key: 'members', type: 'string', size: 8000 }],
+  },
+  {
     id: 'profiles', name: 'المستخدمون', rowSecurity: false, permissions: [...READ],
     columns: [
       { key: 'name', type: 'string', size: 150, required: true },

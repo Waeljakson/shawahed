@@ -34,7 +34,7 @@
 | `APPWRITE_API_KEY` | مفتاح API من الخطوة السابقة |
 | `ADMIN_USERNAME` | اسم دخول المدير بالإنجليزية، مثل `admin` |
 | `ADMIN_PASSWORD` | كلمة مرور المدير (8 أحرف فأكثر) |
-| `ADMIN_NAME` | اسم المدير الظاهر، مثل `صلاح الصبحي` |
+| `ADMIN_NAME` | اسم المدير الظاهر، مثل `مدير المدرسة` |
 
 ### 3) تفعيل GitHub Pages
 في الريبو: **Settings** ← **Pages** ← **Source**: اختر **GitHub Actions**.

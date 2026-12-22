@@ -63,15 +63,17 @@ class AppwriteBackend {
 
   async loadAll() {
     const T = ['parties', 'domains', 'standards', 'indicators', 'items', 'records', 'evidence'];
-    const res = await Promise.all([...T.map((t) => fetchAllRows(this.db, t)), this.publicSettings()]);
+    const res = await Promise.all([...T.map((t) => fetchAllRows(this.db, t)), this.publicSettings(), fetchAllRows(this.db, 'committees').catch(() => [])]);
     const data = Object.fromEntries(T.map((t, i) => [t, res[i]]));
     data.settings = res[T.length];
+    data.cmembers = Object.fromEntries(res[T.length + 1].map((r) => { try { return [r.$id, JSON.parse(r.members || '[]')]; } catch { return [r.$id, []]; } }));
     return data;
   }
 
-  async uploadFiles(record, files, me, onProgress) {
+  // رفع ملف مرة واحدة ونسبته تلقائيًا لكل الوثائق المرتبطة (نفس السجل في عدة فقرات)
+  async uploadFiles(records, files, me, onProgress) {
     const { ID, Permission, Role } = Appwrite;
-    const done = [];
+    records = [].concat(records);
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       const up = await this.storage.createFile({
@@ -79,26 +81,32 @@ class AppwriteBackend {
         permissions: [Permission.delete(Role.user(me.id))],
         onProgress: (p) => onProgress && onProgress(i, files.length, p.progress),
       });
-      const row = await this.db.createRow({
+      await this.linkFile({ file_id: up.$id, name: f.name, size: f.size, mime: f.type || '' }, records, me);
+    }
+  }
+  async linkFile(file, records, me) {
+    const { ID, Permission, Role } = Appwrite;
+    for (const record of records) {
+      await this.db.createRow({
         databaseId: DB, tableId: 'evidence', rowId: ID.unique(),
-        data: { record_id: record.$id, item_id: record.item_id, file_id: up.$id, name: f.name.slice(0, 250), size: f.size, mime: f.type || '', uploader_id: me.id, uploader_name: me.name },
+        data: { record_id: record.$id, item_id: record.item_id, file_id: file.file_id, name: String(file.name).slice(0, 250), size: file.size || 0, mime: file.mime || '', uploader_id: me.id, uploader_name: me.name },
         permissions: [Permission.delete(Role.user(me.id)), Permission.update(Role.user(me.id))],
       });
-      done.push(row);
     }
-    return done;
   }
-  async deleteEvidence(ev) {
-    try { await this.storage.deleteFile({ bucketId: BUCKET, fileId: ev.file_id }); } catch (e) { if (e.code !== 404) throw e; }
-    await this.db.deleteRow({ databaseId: DB, tableId: 'evidence', rowId: ev.$id });
+  // حذف صفوف الربط، وحذف الملف نفسه إن لم يعد مرتبطًا بأي وثيقة
+  async deleteEvidence(rows, deleteFile = true) {
+    rows = [].concat(rows);
+    for (const ev of rows) { try { await this.db.deleteRow({ databaseId: DB, tableId: 'evidence', rowId: ev.$id }); } catch (e) { if (e.code !== 404) throw e; } }
+    if (deleteFile && rows[0]) { try { await this.storage.deleteFile({ bucketId: BUCKET, fileId: rows[0].file_id }); } catch (e) { if (e.code !== 404) throw e; } }
   }
   async updateRecord(recordId, data) { return this.db.updateRow({ databaseId: DB, tableId: 'records', rowId: recordId, data }); }
   async updateItem(itemId, data) { return this.db.updateRow({ databaseId: DB, tableId: 'items', rowId: itemId, data }); }
   async addRecord(itemId, name, sort) {
     return this.db.createRow({ databaseId: DB, tableId: 'records', rowId: Appwrite.ID.unique(), data: { item_id: itemId, name, sort, status: 'none' } });
   }
-  async deleteRecord(rec, evidence) {
-    for (const ev of evidence) await this.deleteEvidence(ev);
+  async deleteRecord(rec, evidence, sharedFileIds = new Set()) {
+    for (const ev of evidence) await this.deleteEvidence(ev, !sharedFileIds.has(ev.file_id));
     await this.db.deleteRow({ databaseId: DB, tableId: 'records', rowId: rec.$id });
   }
   async log(me, action, item, details) {
@@ -120,6 +128,11 @@ class AppwriteBackend {
     try { out = JSON.parse(ex.responseBody || '{}'); } catch { /* */ }
     if (!out.ok) throw new Error(out.message || 'تعذر تنفيذ العملية، تأكد من نشر وظيفة إدارة المستخدمين.');
     return out;
+  }
+  async saveMembers(key, members) {
+    const data = { members: JSON.stringify(members) };
+    try { await this.db.updateRow({ databaseId: DB, tableId: 'committees', rowId: key, data }); }
+    catch (e) { if (e.code === 404) await this.db.createRow({ databaseId: DB, tableId: 'committees', rowId: key, data }); else throw e; }
   }
   async saveSetting(key, value) {
     try { await this.db.updateRow({ databaseId: DB, tableId: 'settings', rowId: key, data: { value } }); }
@@ -203,18 +216,21 @@ class DemoBackend {
   async loadAll() {
     await this.ensure();
     const s = this.state;
-    return JSON.parse(JSON.stringify({ parties: s.parties, domains: s.domains, standards: s.standards, indicators: s.indicators, items: s.items, records: s.records, evidence: s.evidence, settings: s.settings }));
+    return JSON.parse(JSON.stringify({ cmembers: s.cmembers || {}, parties: s.parties, domains: s.domains, standards: s.standards, indicators: s.indicators, items: s.items, records: s.records, evidence: s.evidence, settings: s.settings }));
   }
-  async uploadFiles(record, files, me, onProgress) {
+  async uploadFiles(records, files, me, onProgress) {
     for (let i = 0; i < files.length; i++) {
       const f = files[i]; const fid = this.id();
       this.state.blobs[fid] = URL.createObjectURL(f);
-      this.state.evidence.push({ $id: this.id(), record_id: record.$id, item_id: record.item_id, file_id: fid, name: f.name, size: f.size, mime: f.type, uploader_id: me.id, uploader_name: me.name, $createdAt: new Date().toISOString() });
+      await this.linkFile({ file_id: fid, name: f.name, size: f.size, mime: f.type }, records, me);
       onProgress && onProgress(i, files.length, 100);
     }
+  }
+  async linkFile(file, records, me) {
+    for (const record of [].concat(records)) this.state.evidence.push({ $id: this.id(), record_id: record.$id, item_id: record.item_id, file_id: file.file_id, name: file.name, size: file.size, mime: file.mime, uploader_id: me.id, uploader_name: me.name, $createdAt: new Date().toISOString() });
     this.save();
   }
-  async deleteEvidence(ev) { this.state.evidence = this.state.evidence.filter((x) => x.$id !== ev.$id); this.save(); }
+  async deleteEvidence(rows) { const ids = new Set([].concat(rows).map((r) => r.$id)); this.state.evidence = this.state.evidence.filter((x) => !ids.has(x.$id)); this.save(); }
   async updateRecord(id, data) { Object.assign(this.state.records.find((r) => r.$id === id), data); this.save(); }
   async updateItem(id, data) { Object.assign(this.state.items.find((r) => r.$id === id), data); this.save(); }
   async addRecord(itemId, name, sort) { this.state.records.push({ $id: this.id(), item_id: itemId, name, sort, status: 'none' }); this.save(); }
@@ -230,6 +246,7 @@ class DemoBackend {
     this.save(); return { ok: true };
   }
   async saveSetting(k, v) { this.state.settings[k] = v; this.save(); }
+  async saveMembers(key, members) { (this.state.cmembers ||= {})[key] = members; this.save(); }
   async uploadLogo(file) { const fid = this.id(); this.state.blobs[fid] = URL.createObjectURL(file); return fid; }
   logoUrl(fid) { return (fid && this.state?.blobs[fid]) || ''; }
   async fileBlob(ev) {

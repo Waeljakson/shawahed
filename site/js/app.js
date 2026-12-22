@@ -113,6 +113,7 @@ function index(data) {
     it._recs = D.recsByItem[it.$id] || [];
   }
   D.settings ||= {};
+  if (window.indexStructure) indexStructure(D);
   return D;
 }
 function count(recs) {
@@ -123,6 +124,8 @@ function count(recs) {
 }
 function itemState(it) { const c = count(it._recs); if (c.total && c.approved === c.total) return 'done'; if (c.rejected) return 'rej'; if (c.uploaded) return 'wait'; if (c.submitted) return 'part'; return 'none'; }
 function itemsFor(partyCode) { return S.data.items.filter((it) => !partyCode || it._parties.includes(partyCode)); }
+
+function linkedRecords(rec) { return rec._u ? rec._u.records : [rec]; }
 
 /* ---------------- الصلاحيات ---------------- */
 const isAdmin = () => S.me?.role === 'admin';
@@ -164,7 +167,7 @@ function fx(root = document) {
 /* ---------------- الهيكل العام ---------------- */
 const NAV = [
   ['الرئيسية', [['dashboard', '#/', 'لوحة الإنجاز', 'home'], ['tasks', '#/tasks', 'مهامي', 'tasks']]],
-  ['العمل', [['items', '#/items', 'الفقرات والشواهد', 'items'], ['report', '#/report', 'التقرير الشامل', 'report'], ['activity', '#/activity', 'سجل النشاط', 'activity']]],
+  ['العمل', [['committees', '#/committees', 'اللجان والسجلات', 'users'], ['files', '#/files', 'ملفات المعايير', 'file'], ['items', '#/items', 'الفقرات (52)', 'items'], ['report', '#/report', 'التقرير الشامل', 'report'], ['activity', '#/activity', 'سجل النشاط', 'activity']]],
   ['الإدارة', [['users', '#/users', 'المستخدمون', 'users'], ['settings', '#/settings', 'الإعدادات', 'settings']], true],
 ];
 function logoUrl() { return S.api.logoUrl(S.data?.settings?.logo || S.publicSettings?.logo); }
@@ -200,7 +203,7 @@ function shell(active, title) {
   </main>
   <nav class="bottom-nav" aria-label="تنقل سريع">
     <a href="#/" class="${active === 'dashboard' ? 'active' : ''}">${svg('home')}الرئيسية</a>
-    <a href="#/items" class="${active === 'items' ? 'active' : ''}">${svg('items')}الفقرات</a>
+    <a href="#/committees" class="${active === 'committees' ? 'active' : ''}">${svg('users')}اللجان</a>
     <a href="#/tasks" class="${active === 'tasks' ? 'active' : ''}">${svg('tasks')}مهامي${tc ? ` (${tc})` : ''}</a>
     <a href="#/report" class="${active === 'report' ? 'active' : ''}">${svg('report')}التقرير</a>
     <a href="#" id="bnMore">${svg('menu')}المزيد</a>
@@ -223,7 +226,7 @@ async function refresh() { S.data = index(await S.api.loadAll()); }
 function openPalette() {
   if ($('.modal')) return;
   const D = S.data;
-  const pages = [['لوحة الإنجاز', '#/', 'home'], ['مهامي', '#/tasks', 'tasks'], ['الفقرات والشواهد', '#/items', 'items'], ['التقرير الشامل', '#/report', 'report'], ['سجل النشاط', '#/activity', 'activity'], ...(isAdmin() ? [['المستخدمون', '#/users', 'users'], ['الإعدادات', '#/settings', 'settings']] : [])];
+  const pages = [['لوحة الإنجاز', '#/', 'home'], ['مهامي', '#/tasks', 'tasks'], ['اللجان والسجلات', '#/committees', 'users'], ['ملفات المعايير', '#/files', 'file'], ['الفقرات والشواهد', '#/items', 'items'], ['التقرير الشامل', '#/report', 'report'], ['سجل النشاط', '#/activity', 'activity'], ...(isAdmin() ? [['المستخدمون', '#/users', 'users'], ['الإعدادات', '#/settings', 'settings']] : [])];
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'بحث سريع');
   m.innerHTML = `<div class="modal-box palette"><input id="palQ" placeholder="اكتب رقم الفقرة أو كلمة من نصها أو اسم سجل…" autocomplete="off"><div class="pal-list" id="palL"></div><div class="pal-hint">↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</div></div>`;
   document.body.appendChild(m);
@@ -371,7 +374,7 @@ function viewDashboard(params) {
         <p>${t.submitted} وثيقة مرفوعة من ${t.total}، اعتُمد منها ${t.approved}. ${done ? `اكتملت ${done} فقرة بالكامل 🎉` : 'ابدأ برفع أول الشواهد لتظهر هنا.'}</p>
         <div class="ctas">
           <a class="btn gold shine" href="#/tasks">${svg('tasks')} مهامي${tc ? ` (${tc})` : ''}</a>
-          <a class="btn glass" href="#/items">${svg('upload')} رفع الشواهد</a>
+          <a class="btn glass" href="#/committees">${svg('upload')} رفع الشواهد باللجان</a>
           <a class="btn glass" href="#/report${party ? '?party=' + party : ''}">${svg('print')} التقرير</a>
         </div>
       </div>
@@ -387,6 +390,7 @@ function viewDashboard(params) {
     </div>
   </section>
 
+  ${window.committeeStrip ? committeeStrip(items) : ''}
   <div class="pills" role="tablist" aria-label="تصفية حسب الجهة">
     <button class="pill ${!party ? 'on' : ''}" data-party="">كل الجهات</button>
     ${D.parties.map((p) => `<button class="pill ${p.code === party ? 'on' : ''}" data-party="${p.code}">${h(p.name)}</button>`).join('')}
@@ -596,9 +600,9 @@ function viewItem(id) {
   </form>`;
   fx(v);
 
-  const act = async (fn, okMsg, btn) => {
+  const act = async (fn, okMsg, btn, after) => {
     if (btn) btn.disabled = true;
-    try { await fn(); await refresh(); if (okMsg) toast(okMsg); viewItem(id); }
+    try { await fn(); await refresh(); if (okMsg) toast(okMsg); viewItem(id); if (after) after(); }
     catch (e) { toast(errMsg(e), 'err'); if (btn) btn.disabled = false; }
   };
 
@@ -622,15 +626,16 @@ function viewItem(id) {
       const pr = form.nextElementSibling; pr.classList.add('on');
       btn.textContent = 'جارٍ الرفع…';
       act(async () => {
-        await S.api.uploadFiles(rec, files, S.me, (i, n, p) => { const tot = ((i + (p || 0) / 100) / n) * 100; $('i', pr).style.width = tot + '%'; btn.textContent = `${i + 1}/${n} · ${Math.round(p || 0)}%`; });
+        await S.api.uploadFiles(linkedRecords(rec), files, S.me, (i, n, p) => { const tot = ((i + (p || 0) / 100) / n) * 100; $('i', pr).style.width = tot + '%'; btn.textContent = `${i + 1}/${n} · ${Math.round(p || 0)}%`; });
         await S.api.log(S.me, 'upload', it, `رفع ${files.length} ملف في: ${rec.name}`);
-      }, `تم رفع ${files.length} ملف في «${rec.name}» ✨`, btn);
+      }, null, btn, () => window.FX?.celebrate('تم الرفع ✨', linkedRecords(rec).length > 1 ? `نُسب تلقائيًا إلى ${linkedRecords(rec).length} فقرة` : `في «${h(rec.name)}»`, linkedRecords(rec).map((r) => D.itemById[r.item_id]?.num).filter(Boolean)));
     };
   });
   $$('[data-del-ev]', v).forEach((b) => (b.onclick = () => {
     const ev = D.evidence.find((x) => x.$id === b.dataset.delEv);
-    if (!confirm(`حذف الملف «${ev.name}» نهائيًا؟`)) return;
-    act(async () => { await S.api.deleteEvidence(ev); await S.api.log(S.me, 'delete_file', it, `حذف «${ev.name}»`); }, 'تم حذف الملف', b);
+    const grp = D.evidence.filter((x) => x.file_id === ev.file_id);
+    if (!confirm(`حذف الملف «${ev.name}» نهائيًا؟${grp.length > 1 ? `\nسيُحذف من كل الفقرات المرتبطة (${grp.length}).` : ''}`)) return;
+    act(async () => { await S.api.deleteEvidence(grp); await S.api.log(S.me, 'delete_file', it, `حذف «${ev.name}»`); }, 'تم حذف الملف', b);
   }));
   $$('[data-open-ev]', v).forEach((a) => (a.onclick = () => previewFile(D.evidence.find((x) => x.$id === a.dataset.openEv))));
   $$('[data-dl-ev]', v).forEach((a) => (a.onclick = () => downloadFile(D.evidence.find((x) => x.$id === a.dataset.dlEv))));
@@ -642,7 +647,7 @@ function viewItem(id) {
       act(async () => {
         await S.api.updateRecord(rec.$id, { status: decision === 'approve' ? 'approved' : 'rejected', review_note: note || null, reviewed_by_name: S.me.name, reviewed_at: new Date().toISOString() });
         await S.api.log(S.me, decision, it, (decision === 'approve' ? 'اعتماد: ' : 'طلب تعديل: ') + rec.name + (note ? ' — ' + note : ''));
-      }, decision === 'approve' ? 'تم اعتماد الوثيقة ✅' : 'تم إرسال طلب التعديل', b);
+      }, decision === 'approve' ? 'تم اعتماد الوثيقة ✅' : 'تم إرسال طلب التعديل', b, decision === 'approve' ? () => window.FX?.confetti() : null);
     }));
   });
   const aa = $('#approveAll', v);
@@ -652,12 +657,12 @@ function viewItem(id) {
     act(async () => {
       for (const r of list) await S.api.updateRecord(r.$id, { status: 'approved', reviewed_by_name: S.me.name, reviewed_at: new Date().toISOString() });
       await S.api.log(S.me, 'approve', it, `اعتماد جماعي لـ ${list.length} سجل`);
-    }, `تم اعتماد ${list.length} وثيقة ✅`, aa);
+    }, `تم اعتماد ${list.length} وثيقة ✅`, aa, () => window.FX?.confetti());
   };
   $$('[data-del-rec]', v).forEach((b) => (b.onclick = () => {
     const rec = D.recordById[b.dataset.delRec];
     if (!confirm(`حذف الوثيقة «${rec.name}» وكل ملفاتها؟`)) return;
-    act(async () => { await S.api.deleteRecord(rec, D.evByRecord[rec.$id] || []); await S.api.log(S.me, 'delete_record', it, 'حذف وثيقة: ' + rec.name); }, 'تم حذف الوثيقة', b);
+    act(async () => { await S.api.deleteRecord(rec, D.evByRecord[rec.$id] || [], new Set(D.evidence.filter((x) => x.record_id !== rec.$id).map((x) => x.file_id))); await S.api.log(S.me, 'delete_record', it, 'حذف وثيقة: ' + rec.name); }, 'تم حذف الوثيقة', b);
   }));
   const ar = $('#addRec', v);
   if (ar) ar.onsubmit = (e) => {
@@ -681,6 +686,7 @@ function recordCard(r, it, edit, rev, k) {
   return `<div class="card rec s-${r._st}" id="rec-${r.$id}">
     <div class="rec-head"><span class="k">${r._st === 'approved' ? '✓' : k}</span><h3>${h(r.name)}</h3>${badge(r._st)}</div>
     <div class="rec-body">
+      ${r._u ? `<a class="shared-link" href="#/rec/${r._u.key}"><span class="cm-dot" style="background:${r._u.c.color}">${r._u.c.icon}</span><span>${h(r._u.c.name)}${r._u.records.length > 1 ? ` · 🔗 مشترك مع <b>${r._u.records.length}</b> فقرة` : ''}</span><span class="go">فتح السجل ←</span></a>` : ''}
       ${r.review_note && r._st === 'rejected' ? `<div class="note err">✎ ملاحظة المراجع: ${h(r.review_note)}</div>` : r.review_note && r._st !== 'pending' ? `<div class="note info">💬 ${h(r.review_note)}</div>` : ''}
       ${r.reviewed_at && r._st !== 'pending' ? `<small class="muted">آخر مراجعة: ${h(r.reviewed_by_name || '')} — ${ago(r.reviewed_at)}</small>` : ''}
       ${evs.length ? `<ul class="files">${evs.map((ev) => { const e = ext(ev.name); return `<li><span class="ext ext-${h(e)}">${h(e.toUpperCase().slice(0, 4))}</span>
@@ -879,6 +885,11 @@ async function render() {
     case 'users': return viewUsers(params);
     case 'settings': return viewSettings();
     case 'profile': return viewProfile();
+    case 'committees': return viewCommittees();
+    case 'committee': return viewCommittee(decodeURIComponent(parts[1] || ''));
+    case 'files': return viewFiles();
+    case 'file': return viewFile(decodeURIComponent(parts[1] || ''));
+    case 'rec': return viewURec(decodeURIComponent(parts[1] || ''));
     default: location.hash = '#/';
   }
 }
@@ -894,6 +905,7 @@ document.addEventListener('keydown', (e) => {
   loading();
   try { S.cfg = await (await fetch('config.json', { cache: 'no-store' })).json(); } catch { S.cfg = {}; }
   S.cfg.loginDomain ||= 'shawahed.example.com';
+  try { S.struct = await (await fetch('data/structure.json?v=4')).json(); } catch { S.struct = { committees: [], records: [], files: [] }; }
   S.api = createBackend(S.cfg);
   S.me = await S.api.me();
   window.addEventListener('hashchange', () => { $$('.modal').forEach((m) => m.remove()); render(); });
